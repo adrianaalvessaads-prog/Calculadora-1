@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#23211e" />
+  <title>RETRO-84 // Calculadora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-desk: #191816;
+      --body-shell: #d8d1c2;
+      --body-shade: #b8b09f;
+      --body-highlight: #eae4d7;
+      --bezel-dark: #252320;
+      --lcd-bg: #9aa88c;
+      --lcd-grid: rgba(34, 43, 28, 0.08);
+      --lcd-ink: #1e2718;
+      --lcd-muted: rgba(30, 39, 24, 0.58);
+
+      --key-num: #f3efe6;
+      --key-num-shadow: #bfb8a8;
+      --key-num-ink: #22201d;
+
+      --key-fn: #7c857e;
+      --key-fn-shadow: #545b55;
+      --key-fn-ink: #f6f4ef;
+
+      --key-op: #e06d3b;
+      --key-op-shadow: #9e431c;
+      --key-op-ink: #fffaf5;
+
+      --key-eq: #2f6f5e;
+      --key-eq-shadow: #1b4439;
+      --key-eq-ink: #f4fbf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-desk);
+      background-image: radial-gradient(circle at 50% 0%, #2c2a26 0%, var(--bg-desk) 70%);
+      font-family: 'Space Grotesk', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calc-frame {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background: linear-gradient(165deg, var(--body-highlight) 0%, var(--body-shell) 45%, var(--body-shade) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      position: relative;
+    }
+
+    @media (min-width: 460px) and (min-height: 680px) {
+      .calc-frame {
+        min-height: 740px;
+        height: min(92dvh, 820px);
+        border-radius: 28px;
+        padding: 20px;
+        box-shadow:
+          0 24px 50px rgba(0, 0, 0, 0.55),
+          inset 0 2px 2px rgba(255, 255, 255, 0.75),
+          inset 0 -4px 8px rgba(0, 0, 0, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+      }
+    }
+
+    /* Cabeçalho retrô */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      color: #2b2824;
+    }
+
+    .model-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #5c564c;
+      background: rgba(0, 0, 0, 0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .controls-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .solar-panel {
+      width: 58px;
+      height: 18px;
+      border-radius: 3px;
+      background: repeating-linear-gradient(
+        90deg,
+        #34241c 0px,
+        #34241c 12px,
+        #4a3428 12px,
+        #4a3428 13px
+      );
+      border: 2px solid #221c18;
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.2);
+    }
+
+    .mini-btn {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1.5px solid #38342e;
+      background: #e6e0d3;
+      color: #26231f;
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+
+    .mini-btn.active {
+      background: #26231f;
+      color: #f3efe6;
+    }
+
+    /* Visor LCD */
+    .display-bezel {
+      background: var(--bezel-dark);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.65),
+        0 1px 0 rgba(255, 255, 255, 0.6);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lcd-screen {
+      background-color: var(--lcd-bg);
+      background-image:
+        linear-gradient(to right, var(--lcd-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--lcd-grid) 1px, transparent 1px);
+      background-size: 6px 6px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 3px 8px rgba(15, 24, 12, 0.35);
+      color: var(--lcd-ink);
+      font-family: 'IBM Plex Mono', monospace;
+      position: relative;
+    }
+
+    .lcd-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--lcd-muted);
+      min-height: 16px;
+    }
+
+    .lcd-expr {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--lcd-muted);
+      text-align: right;
+      min-height: 22px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lcd-main {
+      font-size: clamp(2rem, 8.5vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.08;
+      text-align: right;
+      word-break: break-all;
+      letter-spacing: -0.02em;
+    }
+
+    .lcd-main.compact {
+      font-size: clamp(1.45rem, 6vw, 1.9rem);
+    }
+
+    /* Gaveta de histórico */
+    .history-drawer {
+      display: none;
+      background: #e9e3d5;
+      border: 1.5px solid #8f8777;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      max-height: 145px;
+      overflow-y: auto;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .history-drawer.open {
+      display: block;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: #3a352f;
+    }
+
+    .history-clear {
+      background: none;
+      border: none;
+      color: #b8481b;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .history-item {
+      padding: 5px 4px;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.14);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: #24211d;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item:active {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    /* Teclado mecânico */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      flex: 1;
+      align-content: stretch;
+    }
+
+    button.key {
+      border: none;
+      border-radius: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: clamp(1.15rem, 4.5vw, 1.35rem);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      position: relative;
+      transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    button.key.num {
+      background: var(--key-num);
+      color: var(--key-num-ink);
+      box-shadow: 0 4px 0 var(--key-num-shadow), 0 6px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    button.key.fn {
+      background: var(--key-fn);
+      color: var(--key-fn-ink);
+      font-size: clamp(0.95rem, 3.8vw, 1.1rem);
+      box-shadow: 0 4px 0 var(--key-fn-shadow), 0 6px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    button.key.op {
+      background: var(--key-op);
+      color: var(--key-op-ink);
+      font-size: clamp(1.25rem, 4.8vw, 1.45rem);
+      box-shadow: 0 4px 0 var(--key-op-shadow), 0 6px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    button.key.eq {
+      background: var(--key-eq);
+      color: var(--key-eq-ink);
+      font-size: clamp(1.3rem, 5vw, 1.55rem);
+      box-shadow: 0 4px 0 var(--key-eq-shadow), 0 6px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    button.key:active,
+    button.key.pressed {
+      transform: translateY(3px);
+      filter: brightness(0.97);
+    }
+
+    button.key.num:active, button.key.num.pressed {
+      box-shadow: 0 1px 0 var(--key-num-shadow), 0 2px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    button.key.fn:active, button.key.fn.pressed {
+      box-shadow: 0 1px 0 var(--key-fn-shadow), 0 2px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    button.key.op:active, button.key.op.pressed {
+      box-shadow: 0 1px 0 var(--key-op-shadow), 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    button.key.eq:active, button.key.eq.pressed {
+      box-shadow: 0 1px 0 var(--key-eq-shadow), 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <main class="calc-frame" aria-label="Calculadora Retrô">
+    <div>
+      <header class="top-bar">
+        <div class="brand-group">
+          <span class="brand-name">RETRO-84</span>
+          <span class="model-tag">LCD-12</span>
+        </div>
+        <div class="controls-mini">
+          <div class="solar-panel" title="Painel Solar Decorativo"></div>
+          <button type="button" class="mini-btn" id="soundToggle" aria-pressed="true" title="Som de tecla">SOM: ON</button>
+          <button type="button" class="mini-btn" id="historyToggle" aria-expanded="false" title="Histórico">HIST</button>
+        </div>
+      </header>
+
+      <section class="display-bezel" aria-live="polite">
+        <div class="lcd-screen">
+          <div class="lcd-status">
+            <span id="memIndicator"></span>
+            <span id="modeIndicator">DEC</span>
+          </div>
+          <div class="lcd-expr" id="exprDisplay"></div>
+          <div class="lcd-main" id="mainDisplay">0</div>
+        </div>
+      </section>
+
+      <section class="history-drawer" id="historyDrawer" aria-label="Histórico de cálculos">
+        <div class="history-header">
+          <span>HISTÓRICO</span>
+          <button type="button" class="history-clear" id="clearHistoryBtn">LIMPAR</button>
+        </div>
+        <div id="historyList"></div>
+      </section>
+    </div>
+
+    <section class="keypad" aria-label="Teclado da calculadora">
+      <button type="button" class="key fn" data-action="clear">AC</button>
+      <button type="button" class="key fn" data-action="sign">+/-</button>
+      <button type="button" class="key fn" data-action="percent">%</button>
+      <button type="button" class="key op" data-action="op" data-val="/">÷</button>
+
+      <button type="button" class="key num" data-action="digit" data-val="7">7</button>
+      <button type="button" class="key num" data-action="digit" data-val="8">8</button>
+      <button type="button" class="key num" data-action="digit" data-val="9">9</button>
+      <button type="button" class="key op" data-action="op" data-val="*">×</button>
+
+      <button type="button" class="key num" data-action="digit" data-val="4">4</button>
+      <button type="button" class="key num" data-action="digit" data-val="5">5</button>
+      <button type="button" class="key num" data-action="digit" data-val="6">6</button>
+      <button type="button" class="key op" data-action="op" data-val="-">−</button>
+
+      <button type="button" class="key num" data-action="digit" data-val="1">1</button>
+      <button type="button" class="key num" data-action="digit" data-val="2">2</button>
+      <button type="button" class="key num" data-action="digit" data-val="3">3</button>
+      <button type="button" class="key op" data-action="op" data-val="+">+</button>
+
+      <button type="button" class="key fn" data-action="backspace" aria-label="Apagar último dígito">⌫</button>
+      <button type="button" class="key num" data-action="digit" data-val="0">0</button>
+      <button type="button" class="key num" data-action="decimal">,</button>
+      <button type="button" class="key eq" data-action="equals">=</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const mainDisplay = document.getElementById('mainDisplay');
+      const exprDisplay = document.getElementById('exprDisplay');
+      const memIndicator = document.getElementById('memIndicator');
+      const soundToggle = document.getElementById('soundToggle');
+      const historyToggle = document.getElementById('historyToggle');
+      const historyDrawer = document.getElementById('historyDrawer');
+      const historyList = document.getElementById('historyList');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      let current = '0';
+      let previous = null;
+      let operator = null;
+      let shouldResetCurrent = false;
+      let expressionText = '';
+      let history = [];
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      const opSymbols = { '/': '÷', '*': '×', '-': '−', '+': '+' };
+
+      function playClick(isEqual = false) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(isEqual ? 520 : 340, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.035);
+
+          gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.04);
+        } catch (_) {}
+      }
+
+      function formatForDisplay(str) {
+        if (str === 'ERRO') return 'ERRO';
+        if (str === '-0') return '0';
+        const parts = str.split('.');
+        const intPart = Number(parts[0]);
+        const formattedInt = Number.isFinite(intPart)
+          ? intPart.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+          : parts[0];
+        return parts.length > 1 ? `${formattedInt},${parts[1]}` : formattedInt;
+      }
+
+      function updateDisplay() {
+        const shown = formatForDisplay(current);
+        mainDisplay.textContent = shown;
+        mainDisplay.classList.toggle('compact', shown.length > 10);
+        exprDisplay.textContent = expressionText;
+      }
+
+      function compute(a, b, op) {
+        const numA = parseFloat(a);
+        const numB = parseFloat(b);
+        if (Number.isNaN(numA) || Number.isNaN(numB)) return 'ERRO';
+        let res;
+        switch (op) {
+          case '+': res = numA + numB; break;
+          case '-': res = numA - numB; break;
+          case '*': res = numA * numB; break;
+          case '/':
+            if (numB === 0) return 'ERRO';
+            res = numA / numB;
+            break;
+          default: return b;
+        }
+        if (!Number.isFinite(res) || Math.abs(res) > 1e15) return 'ERRO';
+        return String(Number(res.toPrecision(12)));
+      }
+
+      function inputDigit(d) {
+        if (current === 'ERRO') {
+          current = d;
+          shouldResetCurrent = false;
+          expressionText = '';
+          return;
+        }
+        if (shouldResetCurrent) {
+          current = d;
+          shouldResetCurrent = false;
+        } else {
+          if (current.replace('-', '').replace('.', '').length >= 12) return;
+          current = current === '0' ? d : current + d;
+        }
+      }
+
+      function inputDecimal() {
+        if (current === 'ERRO') {
+          current = '0.';
+          shouldResetCurrent = false;
+          return;
+        }
+        if (shouldResetCurrent) {
+          current = '0.';
+          shouldResetCurrent = false;
+          return;
+        }
+        if (!current.includes('.')) {
+          current += '.';
+        }
+      }
+
+      function toggleSign() {
+        if (current === 'ERRO' || current === '0') return;
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+      }
+
+      function applyPercent() {
+        if (current === 'ERRO') return;
+        const val = parseFloat(current);
+        if (Number.isNaN(val)) return;
+        const pct = previous !== null && operator
+          ? (parseFloat(previous) * val) / 100
+          : val / 100;
+        current = String(Number(pct.toPrecision(12)));
+      }
+
+      function backspace() {
+        if (current === 'ERRO' || shouldResetCurrent) return;
+        if (current.length <= 1 || (current.length === 2 && current.startsWith('-'))) {
+          current = '0';
+        } else {
+          current = current.slice(0, -1);
+        }
+      }
+
+      function clearAll() {
+        current = '0';
+        previous = null;
+        operator = null;
+        shouldResetCurrent = false;
+        expressionText = '';
+      }
+
+      function setOperator(nextOp) {
+        if (current === 'ERRO') return;
+        if (operator !== null && !shouldResetCurrent) {
+          const result = compute(previous, current, operator);
+          current = result;
+          previous = result === 'ERRO' ? null : result;
+        } else {
+          previous = current;
+        }
+        operator = nextOp;
+        shouldResetCurrent = true;
+        expressionText = previous ? `${formatForDisplay(previous)} ${opSymbols[nextOp]}` : '';
+      }
+
+      function addHistory(expr, result) {
+        history.unshift({ expr, result });
+        if (history.length > 20) history.pop();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        if (!history.length) {
+          historyList.innerHTML = '<div style="color:#6c655b;padding:4px;">Nenhum cálculo ainda.</div>';
+          return;
+        }
+        historyList.innerHTML = history.map((item, idx) => `
+          <div class="history-item" data-idx="${idx}">
+            <span>${item.expr}</span>
+            <strong>= ${item.result}</strong>
+          </div>
+        `).join('');
+      }
+
+      function evaluateEquals() {
+        if (current === 'ERRO' || operator === null || previous === null) return;
+        const fullExpr = `${formatForDisplay(previous)} ${opSymbols[operator]} ${formatForDisplay(current)}`;
+        const result = compute(previous, current, operator);
+        expressionText = `${fullExpr} =`;
+        current = result;
+        if (result !== 'ERRO') {
+          addHistory(fullExpr, formatForDisplay(result));
+        }
+        previous = null;
+        operator = null;
+        shouldResetCurrent = true;
+      }
+
+      function handleAction(el) {
+        const action = el.dataset.action;
+        const val = el.dataset.val;
+
+        if (action === 'digit') inputDigit(val);
+        else if (action === 'decimal') inputDecimal();
+        else if (action === 'op') setOperator(val);
+        else if (action === 'equals') evaluateEquals();
+        else if (action === 'clear') clearAll();
+        else if (action === 'sign') toggleSign();
+        else if (action === 'percent') applyPercent();
+        else if (action === 'backspace') backspace();
+
+        playClick(action === 'equals');
+        updateDisplay();
+      }
+
+      document.querySelectorAll('button.key').forEach((btn) => {
+        btn.addEventListener('click', () => handleAction(btn));
+      });
+
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundToggle.textContent = soundEnabled ? 'SOM: ON' : 'SOM: OFF';
+        soundToggle.classList.toggle('active', !soundEnabled);
+        soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+        if (soundEnabled) playClick(false);
+      });
+
+      historyToggle.addEventListener('click', () => {
+        const isOpen = historyDrawer.classList.toggle('open');
+        historyToggle.classList.toggle('active', isOpen);
+        historyToggle.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        history = [];
+        renderHistory();
+      });
+
+      historyList.addEventListener('click', (e) => {
+        const row = e.target.closest('.history-item');
+        if (!row) return;
+        const item = history[Number(row.dataset.idx)];
+        if (!item) return;
+        const raw = item.result.replace(/\./g, '').replace(',', '.');
+        current = raw;
+        shouldResetCurrent = true;
+        playClick(false);
+        updateDisplay();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        let selector = null;
+        if (/^[0-9]$/.test(e.key)) selector = `button.key[data-val="${e.key}"]`;
+        else if (e.key === '.' || e.key === ',') selector = 'button.key[data-action="decimal"]';
+        else if (['+', '-', '*', '/'].includes(e.key)) selector = `button.key[data-val="${e.key}"]`;
+        else if (e.key === 'Enter' || e.key === '=') {
+          e.preventDefault();
+          selector = 'button.key[data-action="equals"]';
+        } else if (e.key === 'Backspace') selector = 'button.key[data-action="backspace"]';
+        else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') selector = 'button.key[data-action="clear"]';
+        else if (e.key === '%') selector = 'button.key[data-action="percent"]';
+
+        if (selector) {
+          const btn = document.querySelector(selector);
+          if (btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 110);
+            handleAction(btn);
+          }
+        }
+      });
+
+      memIndicator.textContent = 'RAD/DEC';
+      renderHistory();
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
